@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OKX Quant Terminal - @x_sanjin</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --terminal-bg: #0a0a0c;
+            --okx-green: #00f593;
+            --text-main: #e0e0e0;
+            --text-muted: #666666;
+            --border: #222222;
+            --glow-green: rgba(0, 245, 147, 0.4);
+            --alert-red: #ff5f56;
+        }
+        body { margin: 0; background-color: var(--bg); color: var(--text-main); font-family: "SF Mono", "Fira Code", Consolas, monospace; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        
+        /* Terminal Window - Expanded for 3 columns */
+        .terminal-window { width: 95vw; max-width: 1400px; height: 90vh; background: var(--terminal-bg); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Top Bar */
+        .top-bar { background: #000; border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex: none; }
+        .window-controls { display: flex; gap: 8px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; background: #333; }
+        .dot.close { background: #ff5f56; }
+        .dot.min { background: #ffbd2e; }
+        .dot.max { background: #27c93f; }
+        .title-text { color: var(--text-muted); font-size: 12px; letter-spacing: 2px; }
+        
+        /* User Profile in Top Bar */
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .user-profile img { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--text-muted); box-shadow: 0 0 10px var(--glow-green); }
+        .user-profile span { font-size: 13px; color: var(--okx-green); font-weight: bold; letter-spacing: 1px; }
+
+        /* Main 3-Column Layout */
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        
+        /* Left Sidebar (Market) & Right Sidebar (Portfolio) */
+        .sidebar { width: 280px; background: rgba(0,0,0,0.3); padding: 25px 20px; flex: none; display: flex; flex-direction: column; gap: 40px; overflow-y: auto; }
+        .sidebar-left { border-right: 1px dashed var(--border); }
+        .sidebar-right { border-left: 1px dashed var(--border); }
+        
+        .panel-title { font-size: 11px; color: var(--text-muted); margin-bottom: 20px; letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+        
+        /* Sidebar List Items */
+        .list-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 13px; }
+        .list-item .name { font-weight: bold; color: #fff; }
+        .list-item .val { color: var(--text-muted); text-align: right; }
+        .list-item .val.up { color: var(--okx-green); text-shadow: 0 0 5px var(--glow-green); }
+        .list-item .val.alert { color: var(--alert-red); animation: pulse 2s infinite; }
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Skills Checkmarks */
+        .skill-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; color: var(--text-main); }
+        .skill-item .check { color: var(--okx-green); }
+
+        /* Center Terminal */
+        .center-terminal { flex: 1; display: flex; flex-direction: column; position: relative; }
+        
+        .hero-header { padding: 40px 40px 10px 40px; border-bottom: 1px dashed var(--border); }
+        .hero-title { font-size: 32px; font-weight: bold; line-height: 1.2; margin: 0 0 10px 0; color: #fff; letter-spacing: -1px; }
+        .hero-title span { color: var(--text-muted); }
+        .hero-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+        .chat-box { flex: 1; padding: 30px 40px; overflow-y: auto; font-size: 14px; line-height: 2.0; display: flex; flex-direction: column; gap: 8px; }
+        
+        .line { opacity: 0; transform: translateY(5px); animation: fadeInUp 0.2s forwards; }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+        
+        .c-user { color: #fff; margin-top: 10px; }
+        .c-user::before { content: "[@x_sanjin] ~ $ "; color: var(--okx-green); font-weight: bold; }
+        .c-sys { color: var(--text-muted); }
+        .c-agent { color: var(--text-main); border-left: 2px solid var(--okx-green); padding-left: 15px; background: rgba(0, 245, 147, 0.03); padding-top: 5px; padding-bottom: 5px; margin: 5px 0; }
+        .c-highlight { color: var(--okx-green); font-weight: bold; }
+
+        /* Input Area */
+        .input-area { border-top: 1px solid var(--border); padding: 20px 40px; display: flex; gap: 15px; background: #000; align-items: center; }
+        .input-area input { flex: 1; background: transparent; border: none; color: #fff; font-family: inherit; font-size: 14px; outline: none; }
+        .run-btn { background: var(--text-main); color: #000; border: none; padding: 12px 30px; border-radius: 4px; font-family: inherit; font-weight: bold; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+        .run-btn:hover { background: var(--okx-green); box-shadow: 0 0 15px var(--glow-green); }
+        
+        /* 添加币种按钮样式 */
+        .val-transition { transition: color 0.3s, text-shadow 0.3s; }
+        .val-update { color: var(--okx-green) !important; text-shadow: 0 0 10px var(--glow-green); }
+        
+        /* 添加币种按钮样式 */
+        .add-coin-btn {
+            border: 1px dashed var(--border);
+            color: var(--text-muted);
+            text-align: center;
+            padding: 10px 0;
+            margin-top: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+            border-radius: 6px;
+        }
+        .add-coin-btn:hover {
+            border-color: var(--okx-green);
+            color: var(--okx-green);
+            background: rgba(0, 245, 147, 0.05);
+        }
+        
+        /* OKX Wallet 按钮专属样式 */
+        .wallet-btn { 
+            display: flex; align-items: center; gap: 8px; background: #000; 
+            border: 1px solid var(--border); padding: 4px 12px 4px 10px; 
+            border-radius: 20px; cursor: pointer; transition: all 0.3s ease; 
+        }
+        .wallet-btn:hover { 
+            border-color: var(--okx-green); box-shadow: 0 0 10px var(--glow-green); 
+            background: rgba(0, 245, 147, 0.05); 
+        }
+        .wallet-btn .wallet-brand { color: #fff; font-size: 11px; letter-spacing: 1px; font-weight: bold; }
+        .wallet-btn .separator { width: 1px; height: 14px; background: var(--border); margin: 0 4px; }
+        .wallet-btn img.avatar { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--text-muted); }
+        .wallet-btn span.username { font-size: 12px; color: var(--okx-green); font-family: monospace; font-weight: bold; }
+        .wallet-btn .status-dot { width: 6px; height: 6px; background: var(--okx-green); border-radius: 50%; }
+        
+        /* 极客风内联输入框样式 */
+        .coin-input {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(0, 245, 147, 0.05);
+            border: 1px dashed var(--okx-green);
+            color: var(--okx-green);
+            padding: 10px 15px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 12px;
+            outline: none;
+            border-radius: 6px;
+            box-shadow: inset 0 0 10px rgba(0, 245, 147, 0.1);
+        }
+        .coin-input::placeholder {
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="terminal-window">
+        <div class="top-bar">
+            <div class="window-controls"><div class="dot close"></div><div class="dot min"></div><div class="dot max"></div></div>
+            <div class="title-text">OKX AGENT TRADE KIT // NARRATIVE CATCHER</div>
+            <div class="wallet-btn" onclick="alert('OKX Wallet Status: Connected on Base Network.')">
+                <span class="wallet-brand">OKX Wallet</span>
+                <div class="separator"></div>
+                <img class="avatar" src="https://api.dicebear.com/7.x/avataaars/svg?top=shortHair&accessories=sunglasses" alt="Avatar">
+                <span class="username">@x_sanjin</span>
+                <div class="status-dot"></div>
+            </div>
+        </div>
+        
+        <div class="main-layout">
+            <div class="sidebar sidebar-left">
+                <div>
+                    <div class="panel-title">> 生态扫描雷达 (okx-cex-market)</div>
+                    <div id="radar-list">
+                        <div class="list-item"><span class="name">DUSK</span><span class="val up" id="mkt-dusk">+12.4% (异动)</span></div>
+                        <div class="list-item"><span class="name">WALRUS</span><span class="val up">+8.2%</span></div>
+                        <div class="list-item"><span class="name">PLASMA</span><span class="val">宽幅震荡</span></div>
+                        <div class="list-item"><span class="name">VANRY</span><span class="val up" id="mkt-vanry">+15.7% (异动)</span></div>
+                        <div class="list-item"><span class="name">TERMMAXFI</span><span class="val">观察中</span></div>
+                    </div>
+                    <div id="add-coin-container">
+                        <div id="add-coin-btn" class="add-coin-btn" onclick="showCoinInput()">+ 添加扫描标的</div>
+                        <input type="text" id="coin-input" class="coin-input" placeholder="> 输入代币代码并按 Enter..." style="display: none;" onkeypress="handleCoinInput(event)">
+                    </div>
+                </div>
+            </div>
+
+            <div class="center-terminal">
+                <div class="hero-header">
+                    <h1 class="hero-title">看对赛道，<span>却总是踏空？</span></h1>
+                    <p class="hero-desc">输入叙事指令，Agent 将在 3 秒内自动调用两侧面板技能，完成【扫描、建仓、网格部署与闲钱生息】全流程闭环。</p>
+                </div>
+                
+                <div class="chat-box" id="chat">
+                    <div class="line c-sys">OKX System Initialized. Awaiting narrative command...</div>
+                </div>
+
+                <div class="input-area">
+                    <span style="color: var(--okx-green); font-weight: bold;">❯</span>
+                    <input type="text" id="cmd-input" value="扫描 DA 和隐私赛道，配置 Dusk 和 Vanar，开启网格并理财。" onkeypress="if(event.key === 'Enter') executeTerminalCycle()">
+                    <button class="run-btn" onclick="executeTerminalCycle()" id="runBtn">Execute</button>
+                </div>
+            </div>
+
+            <div class="sidebar sidebar-right">
+                <div>
+                    <div class="panel-title">> 已激活 SKILLS (Agent Trade Kit)</div>
+                    <div class="skill-item"><span class="check">✔️</span> okx-cex-bot</div>
+                    <div class="skill-item"><span class="check">✔️</span> okx-cex-earn</div>
+                    <div class="skill-item"><span class="check">✔️</span> okx-cex-market</div>
+                    <div class="skill-item"><span class="check">✔️</span> okx-cex-portfolio</div>
+                    <div class="skill-item"><span class="check">✔️</span> okx-cex-trade</div>
+                </div>
+                
+                <div>
+                    <div class="panel-title">> 资产健康度监测 (实时联动)</div>
+                    <div class="list-item"><span class="name">可用 USDT</span><span class="val val-transition" style="font-size: 16px;" id="usdt-bal">5000.00</span></div>
+                    <div class="list-item"><span class="name">Earn 活期理财</span><span class="val val-transition" style="font-size: 16px;" id="earn-bal">0.00</span></div>
+                    <div class="list-item"><span class="name">运行中 Bot</span><span class="val val-transition" style="font-size: 16px; color: var(--okx-green);" id="bot-count">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat');
+        const runBtn = document.getElementById('runBtn');
+        
+        // DOM Elements for dynamic updating
+        const usdtBal = document.getElementById('usdt-bal');
+        const earnBal = document.getElementById('earn-bal');
+        const botCount = document.getElementById('bot-count');
+        const mktDusk = document.getElementById('mkt-dusk');
+        const mktVanry = document.getElementById('mkt-vanry');
+
+        function updateVal(el, text) {
+            el.innerText = text;
+            el.classList.add('val-update');
+            setTimeout(() => el.classList.remove('val-update'), 500);
+        }
+
+        // 显示输入框
+        function showCoinInput() {
+            document.getElementById('add-coin-btn').style.display = 'none';
+            const input = document.getElementById('coin-input');
+            input.style.display = 'block';
+            input.focus();
+        }
+
+        // 监听回车键并添加币种
+        function handleCoinInput(event) {
+            if (event.key === 'Enter') {
+                const coinName = event.target.value.trim();
+                if (coinName !== "") {
+                    const list = document.getElementById('radar-list');
+                    const newItem = document.createElement('div');
+                    newItem.className = 'list-item';
+                    
+                    // 随机分配状态
+                    const statuses = ['<span class="val up">+5.1%</span>', '<span class="val">观察中</span>', '<span class="val" style="color:var(--okx-green);">新加入监控</span>'];
+                    const randomStatus = statuses[Math.floor(Math.random() * statuses.length)];
+                    
+                    newItem.innerHTML = `<span class="name">${coinName.toUpperCase()}</span>${randomStatus}`;
+                    list.appendChild(newItem);
+                    
+                    // 终端打印日志
+                    const chatBox = document.getElementById('chat');
+                    const div = document.createElement('div');
+                    div.className = 'line c-sys';
+                    div.innerHTML = `> 已将 [${coinName.toUpperCase()}] 加入雷达监控序列。`;
+                    chatBox.appendChild(div);
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
+                
+                // 恢复按钮状态
+                event.target.value = '';
+                event.target.style.display = 'none';
+                document.getElementById('add-coin-btn').style.display = 'block';
+            }
+        }
+
+        const flow = [
+            // 注意：这里删除了原来第一行的 user 消息，由下面的代码动态获取
+            { delay: 500, t: 'sys', msg: "> Requesting [okx-cex-market] API..." },
+            { delay: 800, t: 'agent', msg: "市场扫描完毕。Dusk (隐私) 1H 流入激增；Vanar (DA) 资金活跃。Plasma 处于宽幅震荡区间。", action: () => { document.getElementById('mkt-dusk').classList.add('alert'); document.getElementById('mkt-vanry').classList.add('alert'); } },
+            { delay: 800, t: 'sys', msg: "> Requesting [okx-cex-portfolio] API ... Asset Lock confirmed." },
+            { delay: 600, t: 'sys', msg: "> Requesting [okx-cex-trade] API..." },
+            { delay: 1000, t: 'agent', msg: "已执行市价买入：<span class='c-highlight'>1000 USDT DUSK</span> & <span class='c-highlight'>1000 USDT VANRY</span> 现货。", action: () => updateVal(usdtBal, '3000.00') },
+            { delay: 800, t: 'sys', msg: "> Requesting [okx-cex-bot] API..." },
+            { delay: 1200, t: 'agent', msg: "已部署 <span class='c-highlight'>PLASMA/USDT 中性网格</span>。投入资金：1000 USDT。", action: () => { updateVal(usdtBal, '2000.00'); updateVal(botCount, '1'); } },
+            { delay: 800, t: 'sys', msg: "> Requesting [okx-cex-earn] API..." },
+            { delay: 1200, t: 'agent', msg: "闲置资金清理：剩余 <span class='c-highlight'>2000 USDT</span> 已自动存入 OKX 活期赚币产品。", action: () => { updateVal(usdtBal, '0.00'); updateVal(earnBal, '2000.00'); } },
+            { delay: 800, t: 'sys', msg: "✅ 整个叙事轮动周期完成。资产配置已严格纪律化。" }
+        ];
+
+        async function executeTerminalCycle() {
+            const runBtn = document.getElementById('runBtn');
+            const cmdInput = document.getElementById('cmd-input');
+            const chatBox = document.getElementById('chat');
+            
+            // 获取你输入的文字，如果没字就用默认的
+            const userCommand = cmdInput.value.trim() || "执行全自动轮动策略";
+
+            runBtn.disabled = true;
+            runBtn.innerText = "RUNNING...";
+            runBtn.style.color = "var(--text-muted)";
+            cmdInput.disabled = true; // 运行时暂时锁定输入框
+            
+            // 1. 动态把你的指令打印到屏幕上
+            const userDiv = document.createElement('div');
+            userDiv.className = 'line c-user';
+            userDiv.innerHTML = userCommand;
+            chatBox.appendChild(userDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // 2. 接着跑原定的 Agent 流程
+            for (let step of flow) {
+                if (step.delay) await new Promise(r => setTimeout(r, step.delay));
+                const div = document.createElement('div');
+                div.className = `line c-${step.t}`;
+                div.innerHTML = step.msg;
+                chatBox.appendChild(div);
+                chatBox.scrollTop = chatBox.scrollHeight;
+                
+                if (step.action) step.action();
+            }
+            
+            runBtn.innerText = "COMPLETED";
+            runBtn.style.color = "var(--okx-green)";
+            cmdInput.disabled = false; // 运行完毕解锁输入框
+        }
+    </script>
+</body>
+</html>
